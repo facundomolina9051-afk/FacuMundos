@@ -24,7 +24,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
     public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        registrarComando("jt");
+        registrarComando("jtmundo");
         registrarComando("separar");
         registrarComando("facumundos");
 
