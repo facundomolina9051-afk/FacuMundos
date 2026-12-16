@@ -1,0 +1,17 @@
+name: FacuMundos
+version: '1.0'
+main: com.facumc.mundos.FacuMundos
+api-version: '1.21'
+commands:
+  jt:
+    description: Junta dos mundos para que compartan chat y tablist
+    usage: /jt mundo_origen mundo_destino
+    permission: facumundos.admin
+  separar:
+    description: Vuelve a separar un mundo que estaba juntado
+    usage: /separar mundo
+    permission: facumundos.admin
+  facumundos:
+    description: Recarga la configuracion de FacuMundos
+    usage: /facumundos reload
+    permission: facumundos.admin
