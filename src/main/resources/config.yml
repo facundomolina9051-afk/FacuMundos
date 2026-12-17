@@ -5,4 +5,11 @@ mensajes:
   primera-vez-servidor: "&e&l¡BIENVENIDO! &a%player% &7entró al servidor por primera vez"
   primera-vez-modalidad: "&b&l¡NUEVO! &e%player% &7entró por primera vez a &b%world%"
 
+# Nombres bonitos para mostrar en los mensajes en vez del nombre de la carpeta
+nombres-mundos:
+  world: "Full PvP"
+  survival: "Survival OP"
+  SPAWN: "FACUMC"
+  
+
 mundos-juntos: {}
