@@ -5,6 +5,7 @@ api-version: '1.21'
 commands:
   jtmundo:
     description: Junta dos mundos para que compartan chat y tablist
+    aliases: [jt]
     usage: /jtmundo mundo_origen mundo_destino
     permission: facumundos.admin
   separar:
