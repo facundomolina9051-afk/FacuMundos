@@ -1,2 +1,8 @@
 # Configuracion de FacuMundos
+mensajes:
+  entrar: "&8[&a+&8] &e%player% &7ha entrado al servidor"
+  salir: "&8[&c-&8] &e%player% &7ha salido del servidor"
+  primera-vez-servidor: "&e&l¡BIENVENIDO! &a%player% &7entró al servidor por primera vez"
+  primera-vez-modalidad: "&b&l¡NUEVO! &e%player% &7entró por primera vez a &b%world%"
+
 mundos-juntos: {}
