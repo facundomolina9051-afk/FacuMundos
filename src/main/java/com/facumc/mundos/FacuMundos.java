@@ -93,6 +93,11 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         return (destino != null && !destino.isEmpty()) ? destino.toLowerCase() : mundo;
     }
 
+    public String obtenerNombreBonito(String nombreMundo) {
+        String bonito = getConfig().getString("nombres-mundos." + nombreMundo.toLowerCase());
+        return (bonito != null && !bonito.isEmpty()) ? bonito : nombreMundo;
+    }
+
     public boolean mismoGrupo(Player p1, Player p2) {
         String g1 = obtenerGrupoMundo(p1.getWorld().getName());
         String g2 = obtenerGrupoMundo(p2.getWorld().getName());
@@ -115,8 +120,9 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
 
     private Component formatearMensaje(String rutaConfig, String defecto, Player jugador) {
         String raw = getConfig().getString(rutaConfig, defecto);
+        String nombreMundoBonito = obtenerNombreBonito(jugador.getWorld().getName());
         raw = raw.replace("%player%", jugador.getName())
-                 .replace("%world%", jugador.getWorld().getName());
+                 .replace("%world%", nombreMundoBonito);
         return LegacyComponentSerializer.legacyAmpersand().deserialize(raw);
     }
 
