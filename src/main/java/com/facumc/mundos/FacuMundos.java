@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -25,6 +26,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
         registrarComando("jtmundo");
+        registrarComando("jt");
         registrarComando("separar");
         registrarComando("facumundos");
 
@@ -76,6 +78,21 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
             }
             return false;
         });
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void alMorir(PlayerDeathEvent event) {
+        Player victima = event.getEntity();
+        Component msgMuerte = event.deathMessage();
+        event.deathMessage(null);
+
+        if (msgMuerte != null) {
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (mismoGrupo(victima, online)) {
+                    online.sendMessage(msgMuerte);
+                }
+            }
+        }
     }
 
     @EventHandler
@@ -139,9 +156,9 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
             return true;
         }
 
-        if (cmd.equals("jt")) {
+        if (cmd.equals("jtmundo") || cmd.equals("jt")) {
             if (args.length != 2) {
-                sender.sendMessage(Component.text("Uso correcto: /jt mundo_origen mundo_destino", NamedTextColor.RED));
+                sender.sendMessage(Component.text("Uso correcto: /" + label + " mundo_origen mundo_destino", NamedTextColor.RED));
                 return true;
             }
             String origen = args[0].toLowerCase();
@@ -159,7 +176,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
                 actualizarTablist(p);
             }
 
-            sender.sendMessage(Component.text("Listo! Ahora el mundo '" + origen + "' comparte chat y tablist con '" + destino + "'.", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("Los mundos han sido juntados con exito", NamedTextColor.GREEN));
             return true;
         }
 
