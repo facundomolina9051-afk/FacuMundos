@@ -150,7 +150,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         }
     }
 
-    @EventHandler
+ @EventHandler
     public void alEntrar(PlayerJoinEvent event) {
         Player jugador = event.getPlayer();
         event.joinMessage(null);
