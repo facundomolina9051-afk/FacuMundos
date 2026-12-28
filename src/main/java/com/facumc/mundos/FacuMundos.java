@@ -17,6 +17,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -24,12 +25,20 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener {
 
     private File archivoDatos;
     private FileConfiguration configDatos;
+
+    private final List<String> comandosBloqueados = Arrays.asList(
+            "msg", "tell", "w", "whisper", "emsg", "etell", "ewhisper",
+            "tp", "teleport", "etp", "eteleport", "tpa", "etpa", "tpahere", "etpahere"
+    );
 
     @Override
     public void onEnable() {
@@ -37,13 +46,10 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         cargarArchivoDatos();
         getServer().getPluginManager().registerEvents(this, this);
         registrarComando("jtmundo");
-        registrarComando("jt");
         registrarComando("separar");
         registrarComando("facumundos");
 
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            actualizarTablist(p);
-        }
+        actualizarTodaLaTablist();
         getLogger().info("FacuMundos activado correctamente!");
     }
 
@@ -88,9 +94,20 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
     }
 
     public String obtenerGrupoMundo(String nombreMundo) {
-        String mundo = nombreMundo.toLowerCase();
-        String destino = getConfig().getString("mundos-juntos." + mundo);
-        return (destino != null && !destino.isEmpty()) ? destino.toLowerCase() : mundo;
+        String actual = nombreMundo.toLowerCase();
+        Set<String> visitados = new HashSet<>();
+
+        while (getConfig().contains("mundos-juntos." + actual)) {
+            if (!visitados.add(actual)) {
+                break;
+            }
+            String siguiente = getConfig().getString("mundos-juntos." + actual);
+            if (siguiente == null || siguiente.isEmpty()) {
+                break;
+            }
+            actual = siguiente.toLowerCase();
+        }
+        return actual;
     }
 
     public String obtenerNombreBonito(String nombreMundo) {
@@ -104,16 +121,16 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         return g1.equals(g2);
     }
 
-    public void actualizarTablist(Player objetivo) {
-        for (Player otro : Bukkit.getOnlinePlayers()) {
-            if (objetivo.equals(otro)) continue;
+    public void actualizarTodaLaTablist() {
+        for (Player p1 : Bukkit.getOnlinePlayers()) {
+            for (Player p2 : Bukkit.getOnlinePlayers()) {
+                if (p1.equals(p2)) continue;
 
-            if (mismoGrupo(objetivo, otro)) {
-                objetivo.showPlayer(this, otro);
-                otro.showPlayer(this, objetivo);
-            } else {
-                objetivo.hidePlayer(this, otro);
-                otro.hidePlayer(this, objetivo);
+                if (mismoGrupo(p1, p2)) {
+                    p1.showPlayer(this, p2);
+                } else {
+                    p1.hidePlayer(this, p2);
+                }
             }
         }
     }
@@ -135,6 +152,45 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void alEjecutarComando(PlayerCommandPreprocessEvent event) {
+        Player emisor = event.getPlayer();
+        if (emisor.hasPermission("facumundos.bypass")) {
+            return;
+        }
+
+        String mensaje = event.getMessage().trim();
+        if (!mensaje.startsWith("/")) return;
+
+        String[] partes = mensaje.substring(1).split("\\s+");
+        if (partes.length < 2) return;
+
+        String comandoBase = partes[0].toLowerCase();
+        if (comandoBase.contains(":")) {
+            comandoBase = comandoBase.substring(comandoBase.indexOf(":") + 1);
+        }
+
+        if (!comandosBloqueados.contains(comandoBase)) {
+            return;
+        }
+
+        for (int i = 1; i < partes.length; i++) {
+            Player objetivo = Bukkit.getPlayerExact(partes[i]);
+            if (objetivo != null && !objetivo.equals(emisor)) {
+                if (!mismoGrupo(emisor, objetivo)) {
+                    event.setCancelled(true);
+                    Component msgError = formatearMensaje(
+                            "mensajes.jugador-otro-mundo",
+                            "&cEse jugador no se encuentra en tu misma modalidad o mundo.",
+                            objetivo
+                    );
+                    emisor.sendMessage(msgError);
+                    return;
+                }
+            }
+        }
+    }
+
+        @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void alChatear(AsyncChatEvent event) {
         Player emisor = event.getPlayer();
         event.viewers().removeIf(audience -> {
@@ -156,7 +212,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         }
     }
 
- @EventHandler
+    @EventHandler
     public void alEntrar(PlayerJoinEvent event) {
         Player jugador = event.getPlayer();
         event.joinMessage(null);
@@ -166,7 +222,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         boolean primeraVezModalidad = esPrimeraVezEnModalidad(jugador, grupoActual);
 
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            actualizarTablist(jugador);
+            actualizarTodaLaTablist();
 
             if (primeraVezServidor) {
                 Component msgNuevoServer = formatearMensaje(
@@ -190,7 +246,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
                 );
                 enviarAlGrupo(jugador, msgNormal);
             }
-        }, 2L);
+        }, 10L);
     }
 
     @EventHandler
@@ -218,7 +274,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
         String grupoNuevo = obtenerGrupoMundo(jugador.getWorld().getName());
 
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            actualizarTablist(jugador);
+            actualizarTodaLaTablist();
 
             if (!grupoAnterior.equals(grupoNuevo)) {
                 if (esPrimeraVezEnModalidad(jugador, grupoNuevo)) {
@@ -230,7 +286,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
                     enviarAlGrupo(jugador, msgNuevaModalidad);
                 }
             }
-        }, 2L);
+        }, 10L);
     }
 
     @Override
@@ -246,9 +302,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
             if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 reloadConfig();
                 cargarArchivoDatos();
-                for (Player p : Bukkit.getOnlinePlayers()) {
-                    actualizarTablist(p);
-                }
+                actualizarTodaLaTablist();
                 sender.sendMessage(Component.text("Configuracion de FacuMundos recargada y tablist actualizada!", NamedTextColor.GREEN));
                 return true;
             }
@@ -256,7 +310,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
             return true;
         }
 
-        if (cmd.equals("jtmundo") || cmd.equals("jt")) {
+        if (cmd.equals("jtmundo")) {
             if (args.length != 2) {
                 sender.sendMessage(Component.text("Uso correcto: /" + label + " mundo_origen mundo_destino", NamedTextColor.RED));
                 return true;
@@ -271,12 +325,9 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
 
             getConfig().set("mundos-juntos." + origen, destino);
             saveConfig();
+            actualizarTodaLaTablist();
 
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                actualizarTablist(p);
-            }
-
-            sender.sendMessage(Component.text("Los mundos han sido juntados con exito", NamedTextColor.GREEN));
+            sender.sendMessage(Component.text("Los mundos '" + origen + "' y '" + destino + "' han sido juntados con exito.", NamedTextColor.GREEN));
             return true;
         }
 
@@ -293,10 +344,7 @@ public class FacuMundos extends JavaPlugin implements CommandExecutor, Listener 
 
             getConfig().set("mundos-juntos." + mundo, null);
             saveConfig();
-
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                actualizarTablist(p);
-            }
+            actualizarTodaLaTablist();
 
             sender.sendMessage(Component.text("El mundo '" + mundo + "' ahora vuelve a tener su propio chat y tablist separados.", NamedTextColor.GREEN));
             return true;
