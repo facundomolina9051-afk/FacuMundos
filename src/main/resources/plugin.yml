@@ -1,10 +1,11 @@
 name: FacuMundos
-version: '1.0'
+version: '1.1'
 main: com.facumc.mundos.FacuMundos
 api-version: '1.21'
+softdepend: [Multiverse-Core, TAB, Essentials]
 commands:
   jtmundo:
-    description: Junta dos mundos para que compartan chat y tablist
+    description: Junta dos mundos para que compartan chat, tablist, msg y tp
     aliases: [jt]
     usage: /jtmundo mundo_origen mundo_destino
     permission: facumundos.admin
@@ -16,3 +17,10 @@ commands:
     description: Recarga la configuracion de FacuMundos
     usage: /facumundos reload
     permission: facumundos.admin
+permissions:
+  facumundos.admin:
+    description: Permite usar los comandos de administracion de FacuMundos
+    default: op
+  facumundos.bypass:
+    description: Permite enviar /msg o usar /tp hacia jugadores de otros mundos separados
+    default: op
